@@ -80,10 +80,13 @@ const RaceChunkFallback = () => {
   );
 };
 
+/** Subpath on GitHub Pages: BASE_URL ends with a slash, the router expects none */
+const routerBasename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/';
+
 /** SPA routes */
 export const AppRouter = () => {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={routerBasename}>
       <AppLayout>
         <Suspense fallback={<PageSkeleton />}>
           <Routes>

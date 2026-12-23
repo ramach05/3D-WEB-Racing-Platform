@@ -1,11 +1,14 @@
 import type { TVehicleDef, TVehicleId } from './types';
 
+/** GLB files live in public/models and move with the build base path */
+const MODELS_BASE = `${import.meta.env.BASE_URL}models/vehicle/`;
+
 /** Paths to individual garage body GLB files */
-export const HATCHBACK_GLTF_PATH = '/models/vehicle/car-concept.glb';
-export const SEDAN_GLTF_PATH = '/models/vehicle/logan.glb';
-export const PICKUP_GLTF_PATH = '/models/vehicle/ram.glb';
-export const JUKE_GLTF_PATH = '/models/vehicle/juke.glb';
-export const SCIROCCO_GLTF_PATH = '/models/vehicle/scirocco.glb';
+export const HATCHBACK_GLTF_PATH = `${MODELS_BASE}car-concept.glb`;
+export const SEDAN_GLTF_PATH = `${MODELS_BASE}logan.glb`;
+export const PICKUP_GLTF_PATH = `${MODELS_BASE}ram.glb`;
+export const JUKE_GLTF_PATH = `${MODELS_BASE}juke.glb`;
+export const SCIROCCO_GLTF_PATH = `${MODELS_BASE}scirocco.glb`;
 
 /** Default body — Cyberpunk (hatchback) */
 export const DEFAULT_VEHICLE_ID: TVehicleId = 'hatchback';

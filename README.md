@@ -11,6 +11,10 @@ Browser 3D racer in **time-trial** format: every run is a solo lap against the c
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)](tsconfig.base.json)
 [![Initial bundle](https://img.shields.io/badge/initial%20bundle-~93%20kB%20gz-blueviolet)](#performance--perf-hud)
 [![Tests](https://img.shields.io/badge/tests-572%20Vitest%20%2B%205%20Playwright-brightgreen)](#testing)
+[![Live demo](https://img.shields.io/badge/demo-open-brightgreen)](https://ramach05.github.io/racing/)
+
+**Live demo:** [ramach05.github.io/racing](https://ramach05.github.io/racing/)
+A build without the backend: races, garage, theme and locale work right away, while best times and the leaderboard live in the browser's `localStorage`. To save a result to the leaderboard, use `demo` / `demo1234`.
 
 **Contents**: [Gameplay](#gameplay) · [Screenshots](#screenshots) · [Highlights](#engineering-highlights) · [Features](#features) · [Controls](#controls) · [Architecture](#architecture) · [Stack & why](#stack--why) · [Auth & security](#auth--security) · [Performance](#performance--perf-hud) · [Testing](#testing) · [Quick start](#quick-start) · [Development](#development) · [Trade-offs](#trade-offs--limitations) · [Roadmap](#roadmap) · [Author](#author)
 

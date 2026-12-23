@@ -2,6 +2,8 @@
 
 type ImportMetaEnv = {
   readonly VITE_API_URL: string;
+  /** '1' turns on the in-browser demo store instead of the Nest API */
+  readonly VITE_DEMO?: string;
 };
 
 type ImportMeta = {

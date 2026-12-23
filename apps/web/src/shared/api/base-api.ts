@@ -2,6 +2,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { TRefreshResponse } from '@racing/shared';
 import { getApiBaseUrl } from '@/shared/config';
 import { clearAuthSession, readAuthSession, writeAuthSession } from '@/shared/lib';
+import { demoBaseQuery } from './demo-base-query';
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: getApiBaseUrl(),
@@ -119,10 +120,13 @@ const baseQueryWithReauth: typeof rawBaseQuery = async (args, api, extraOptions)
   return result;
 };
 
+/** Static GitHub Pages build: no backend, the store answers from localStorage */
+const isDemoMode = import.meta.env.VITE_DEMO === '1';
+
 /** Base RTK Query API: slice tags are attached via injectEndpoints */
 export const racingApi = createApi({
   reducerPath: 'racingApi',
-  baseQuery: baseQueryWithReauth,
+  baseQuery: isDemoMode ? demoBaseQuery : baseQueryWithReauth,
   tagTypes: ['Track', 'Leaderboard', 'Me'],
   endpoints: () => ({}),
 });
