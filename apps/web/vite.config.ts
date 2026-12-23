@@ -8,8 +8,8 @@ const sharedSrc = fileURLToPath(new URL('../../packages/shared/src/index.ts', im
 
 /** Vite config for apps/web */
 export const viteConfig = defineConfig({
-  // GitHub Pages serves project sites from the repository name
-  base: process.env.GITHUB_ACTIONS ? '/3D-WEB-Racing-Platform/' : '/',
+  // Only the Pages deploy sets PAGES_BASE: CI builds and previews serve from the root
+  base: process.env.PAGES_BASE ?? '/',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

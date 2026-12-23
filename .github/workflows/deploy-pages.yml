@@ -32,6 +32,7 @@ jobs:
       - run: pnpm --filter @racing/web build
         env:
           VITE_DEMO: '1'
+          PAGES_BASE: /3D-WEB-Racing-Platform/
       - run: cp apps/web/dist/index.html apps/web/dist/404.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
