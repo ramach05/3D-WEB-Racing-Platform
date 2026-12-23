@@ -11,9 +11,9 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)](tsconfig.base.json)
 [![Initial bundle](https://img.shields.io/badge/initial%20bundle-~93%20kB%20gz-blueviolet)](#производительность-и-perf-hud)
 [![Tests](https://img.shields.io/badge/tests-572%20Vitest%20%2B%205%20Playwright-brightgreen)](#тесты)
-[![Демо](https://img.shields.io/badge/%D0%B4%D0%B5%D0%BC%D0%BE-%D0%BE%D1%82%D0%BA%D1%80%D1%8B%D1%82%D1%8C-brightgreen)](https://ramach05.github.io/racing/)
+[![Демо](https://img.shields.io/badge/%D0%B4%D0%B5%D0%BC%D0%BE-%D0%BE%D1%82%D0%BA%D1%80%D1%8B%D1%82%D1%8C-brightgreen)](https://ramach05.github.io/3D-WEB-Racing-Platform/)
 
-**Живое демо:** [ramach05.github.io/racing](https://ramach05.github.io/racing/)
+**Живое демо:** [ramach05.github.io/3D-WEB-Racing-Platform](https://ramach05.github.io/3D-WEB-Racing-Platform/)
 Сборка без бэкенда: заезды, гараж, тема и язык работают сразу, рекорды и таблица лидеров живут в `localStorage` браузера. Для сохранения результата в лидерборд есть аккаунт `demo` / `demo1234`.
 
 **Содержание**: [Геймплей](#геймплей) · [Скриншоты](#скриншоты) · [Акценты](#инженерные-акценты) · [Фичи](#фичи) · [Управление](#управление) · [Архитектура](#архитектура) · [Стек](#стек-и-почему-именно-так) · [Auth и безопасность](#auth-и-безопасность) · [Производительность](#производительность-и-perf-hud) · [Тесты](#тесты) · [Быстрый старт](#быстрый-старт) · [Разработка](#разработка) · [Компромиссы](#компромиссы-и-ограничения) · [Roadmap](#roadmap) · [Автор](#автор)
