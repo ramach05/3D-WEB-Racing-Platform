@@ -1,16 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Barbell">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#5b6cff" />
-      <stop offset="1" stop-color="#8b5cf6" />
+      <stop offset="0" stop-color="#141118" />
+      <stop offset="1" stop-color="#050507" />
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="15" fill="url(#bg)" />
-  <g fill="#ffffff">
-    <rect x="18" y="30" width="28" height="4" rx="2" />
-    <rect x="13" y="21.5" width="5.5" height="21" rx="2.5" />
-    <rect x="45.5" y="21.5" width="5.5" height="21" rx="2.5" />
-    <rect x="8" y="26" width="4.5" height="12" rx="2.1" />
-    <rect x="51.5" y="26" width="4.5" height="12" rx="2.1" />
-  </g>
+  <polygon points="10,40 23,21 41,21 54,40" fill="#f5d547" />
+  <circle cx="21" cy="42.5" r="6.5" fill="#2ee6ff" />
+  <circle cx="43" cy="42.5" r="6.5" fill="#2ee6ff" />
 </svg>
