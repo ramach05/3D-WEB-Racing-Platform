@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuthHydrated, useAuthUser, useLogout } from '@/features/auth';
 import { LocaleSwitcher } from '@/features/locale-switcher';
 import { ThemeSwitcher } from '@/features/theme-switcher';
+import { isDemoMode } from '@/shared/config';
 import { cx } from '@/shared/lib';
 import { Button, SegaSkeleton } from '@/shared/ui';
 
@@ -48,6 +49,11 @@ export const AppHeader = () => {
           className="sega-nav-link order-1 min-w-0 flex-1 text-xs font-semibold uppercase tracking-wide text-[var(--sega-cyan)] md:flex-none md:text-sm"
         >
           {t('meta.product')}
+          {isDemoMode ? (
+            <span className="ml-1.5 border border-[var(--border)] px-1 py-0.5 align-middle text-[0.55rem] font-semibold uppercase tracking-wider text-[var(--sega-yellow)]">
+              {t('demo.badge')}
+            </span>
+          ) : null}
         </NavLink>
 
         <div className="order-2 flex shrink-0 items-center md:order-4">{authAction}</div>

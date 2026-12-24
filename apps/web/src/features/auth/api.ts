@@ -5,14 +5,14 @@ import type {
   TRefreshResponse,
   TRegisterRequest,
 } from '@racing/shared';
-import { racingApi } from '@/shared/api';
+import { API_ROUTES, racingApi } from '@/shared/api';
 import { persistAccessToken, logout as clearAuth, setUser } from './model';
 
 /** RTK endpoints: register / login / refresh / logout / me */
 export const authApi = racingApi.injectEndpoints({
   endpoints: (build) => ({
     register: build.mutation<TAuthResponse, TRegisterRequest>({
-      query: (body) => ({ url: '/auth/register', method: 'POST', body }),
+      query: (body) => ({ url: API_ROUTES.register, method: 'POST', body }),
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
@@ -25,7 +25,7 @@ export const authApi = racingApi.injectEndpoints({
       invalidatesTags: ['Me'],
     }),
     login: build.mutation<TAuthResponse, TLoginRequest>({
-      query: (body) => ({ url: '/auth/login', method: 'POST', body }),
+      query: (body) => ({ url: API_ROUTES.login, method: 'POST', body }),
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
@@ -38,7 +38,7 @@ export const authApi = racingApi.injectEndpoints({
       invalidatesTags: ['Me'],
     }),
     refreshSession: build.mutation<TRefreshResponse | undefined, void>({
-      query: () => ({ url: '/auth/refresh', method: 'POST' }),
+      query: () => ({ url: API_ROUTES.refresh, method: 'POST' }),
       async onQueryStarted(_arg, { queryFulfilled }) {
         try {
           // 204 without a cookie arrives with no body: there is nothing to persist
@@ -53,7 +53,7 @@ export const authApi = racingApi.injectEndpoints({
     }),
     logoutSession: build.mutation<void, void>({
       query: () => ({
-        url: '/auth/logout',
+        url: API_ROUTES.logout,
         method: 'POST',
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
       }),
@@ -70,7 +70,7 @@ export const authApi = racingApi.injectEndpoints({
       },
     }),
     getMe: build.query<TMeResponse, void>({
-      query: () => '/auth/me',
+      query: () => API_ROUTES.me,
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;

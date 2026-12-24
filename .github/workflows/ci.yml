@@ -26,3 +26,7 @@ jobs:
       - run: pnpm --filter @racing/api exec prisma migrate deploy
       - run: pnpm test
       - run: pnpm build
+      # Demo build for GitHub Pages: no backend, the store answers from localStorage
+      - run: pnpm --filter @racing/web build
+        env:
+          VITE_DEMO: '1'

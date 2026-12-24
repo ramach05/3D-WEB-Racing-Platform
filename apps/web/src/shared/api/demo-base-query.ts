@@ -16,17 +16,25 @@ import type {
   TRefreshResponse,
   TRegisterRequest,
   TTrackPublic,
+  TUserBestResult,
   TUserPublic,
   TUserTrackStat,
 } from '@racing/shared';
+import { API_ROUTES, LEADERBOARD_PATH } from './routes';
 
-/** Demo leaderboard seed: names and times make the table look alive without a backend */
-const SEED_ENTRIES: { nickname: string; times: number[] }[] = [
-  { nickname: 'ghost_rider', times: [58_412, 74_903, 92_118] },
-  { nickname: 'apex_hunter', times: [59_240, 76_451, 93_507] },
-  { nickname: 'drift_king', times: [61_877, 78_004, 95_212] },
-  { nickname: 'night_owl', times: [63_405, 79_880, 97_640] },
-  { nickname: 'turbo_cat', times: [65_931, 82_117, 99_003] },
+/** Best time per track, aligned with TRACKS order; null means the racer has no finish there */
+type TSeedEntry = {
+  nickname: string;
+  timesMs: (number | null)[];
+};
+
+/** Demo leaderboard seed: names and times mirror prisma/seed.ts so the table looks like a live one */
+const SEED_ENTRIES: TSeedEntry[] = [
+  { nickname: 'rival_racer', timesMs: [27_450, 45_120, 35_020] },
+  { nickname: 'neon_fox', timesMs: [27_980, 44_840, 34_150] },
+  { nickname: 'drift_king', timesMs: [28_400, null, 33_200] },
+  { nickname: 'turbo_mia', timesMs: [28_900, 46_480, 36_400] },
+  { nickname: 'apex_wolf', timesMs: [29_350, 47_350, null] },
 ];
 
 /** Demo account available on the login page */
@@ -48,13 +56,41 @@ const TRACKS: TTrackPublic[] = [
   },
 ];
 
-const STORAGE_KEY = 'racing-demo-state';
+/** localStorage key holding the whole demo database */
+export const DEMO_STORAGE_KEY = 'racing-demo-state';
 
-type TDemoUser = TUserPublic & { password: string };
+/** Demo state schema version, bump to drop stale localStorage after a shape change */
+const DEMO_STATE_VERSION = 1;
+
+/** Leaderboard cap, mirrors LEADERBOARD_LIMIT in the API service */
+const LEADERBOARD_LIMIT = 20;
+
+/** Nickname rule, mirrors RegisterDto */
+const NICKNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
+
+/** Password bounds, mirror RegisterDto */
+const PASSWORD_MIN_LENGTH = 4;
+const PASSWORD_MAX_LENGTH = 128;
+
+/** Answer latency so skeletons and disabled buttons behave like a live API; zero under tests */
+const DEMO_LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 160;
+
+/** Stored password form when WebCrypto is unavailable (insecure origin) */
+const PLAIN_PREFIX = 'plain:';
+
+const DAY_MS = 86_400_000;
+
+type TDemoUser = TUserPublic & {
+  /** SHA-256 of salt:password, never the password itself */
+  passwordHash: string;
+  /** Per-user salt of the demo hash */
+  salt: string;
+};
 
 type TDemoResult = TRaceResultPublic & { trackSlug: string };
 
 type TDemoState = {
+  version: number;
   users: TDemoUser[];
   results: TDemoResult[];
   currentUserId: string | null;
@@ -82,25 +118,55 @@ const fail = (status: number, message: string): TDemoResponse => ({
   error: { status, data: { message } },
 });
 
-const makeId = (): string => {
-  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const toHex = (bytes: Uint8Array): string =>
+  Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+const randomHex = (length: number): string => {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return toHex(bytes);
 };
 
+/** Demo-only local hash: SHA-256 with a per-user salt, not real security */
+const hashPassword = async (password: string, salt: string): Promise<string> => {
+  if (!crypto.subtle) {
+    return `${PLAIN_PREFIX}${password}`;
+  }
+  const encoded = new TextEncoder().encode(`${salt}:${password}`);
+  return toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', encoded)));
+};
+
+const verifyPassword = async (user: TDemoUser, password: string): Promise<boolean> => {
+  if (user.passwordHash.startsWith(PLAIN_PREFIX)) {
+    return user.passwordHash === `${PLAIN_PREFIX}${password}`;
+  }
+  return (await hashPassword(password, user.salt)) === user.passwordHash;
+};
+
+const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** Builds the initial state with the demo account and seeded leaderboard rows */
-const createInitialState = (): TDemoState => {
+const createInitialState = async (): Promise<TDemoState> => {
   const users: TDemoUser[] = [];
   const results: TDemoResult[] = [];
   SEED_ENTRIES.forEach((entry, userIndex) => {
     const id = `seed-${userIndex}`;
-    const createdAt = new Date(Date.now() - (userIndex + 1) * 86_400_000).toISOString();
-    users.push({ id, nickname: entry.nickname, createdAt, password: makeId() });
-    entry.times.forEach((timeMs, trackIndex) => {
+    const createdAt = new Date(Date.now() - (userIndex + 1) * DAY_MS).toISOString();
+    users.push({
+      id,
+      nickname: entry.nickname,
+      createdAt,
+      salt: randomHex(8),
+      // Seeded racers are not meant to log in: an arbitrary hash never matches a password
+      passwordHash: randomHex(16),
+    });
+    entry.timesMs.forEach((timeMs, trackIndex) => {
       const track = TRACKS[trackIndex];
-      if (!track) {
+      if (timeMs === null || !track) {
         return;
       }
       results.push({
-        id: makeId(),
+        id: randomHex(8),
         userId: id,
         trackId: track.id,
         trackSlug: track.slug,
@@ -109,45 +175,83 @@ const createInitialState = (): TDemoState => {
       });
     });
   });
+  const salt = randomHex(8);
   users.push({
     id: 'demo-user',
     nickname: DEMO_CREDENTIALS.nickname,
     createdAt: new Date().toISOString(),
-    password: DEMO_CREDENTIALS.password,
+    salt,
+    passwordHash: await hashPassword(DEMO_CREDENTIALS.password, salt),
   });
-  return { users, results, currentUserId: null };
+  return { version: DEMO_STATE_VERSION, users, results, currentUserId: null };
 };
 
-const readState = (): TDemoState => {
+/** Fallback database when localStorage is unavailable (private mode) */
+let memoryState: TDemoState | null = null;
+
+let storageAvailable = true;
+
+/** Parses the stored state; anything stale or malformed counts as absent */
+const readStoredState = (): TDemoState | null => {
+  let raw: string | null = null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return createInitialState();
-    }
+    raw = localStorage.getItem(DEMO_STORAGE_KEY);
+  } catch {
+    storageAvailable = false;
+    return null;
+  }
+  if (!raw) {
+    return null;
+  }
+  try {
     const parsed = JSON.parse(raw) as Partial<TDemoState>;
-    if (!parsed.users || !parsed.results) {
-      return createInitialState();
+    if (
+      parsed.version !== DEMO_STATE_VERSION ||
+      !Array.isArray(parsed.users) ||
+      !Array.isArray(parsed.results)
+    ) {
+      return null;
     }
     return {
+      version: DEMO_STATE_VERSION,
       users: parsed.users,
       results: parsed.results,
       currentUserId: parsed.currentUserId ?? null,
     };
   } catch {
-    return createInitialState();
+    return null;
   }
 };
 
+const readState = async (): Promise<TDemoState> => {
+  if (storageAvailable) {
+    return readStoredState() ?? (await createInitialState());
+  }
+  memoryState ??= await createInitialState();
+  return memoryState;
+};
+
 const writeState = (state: TDemoState): void => {
+  memoryState = state;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Private mode: the demo keeps running from memory
+    storageAvailable = false;
   }
 };
 
 const toPublicUser = (user: TDemoUser): TUserPublic => {
   return { id: user.id, nickname: user.nickname, createdAt: user.createdAt };
+};
+
+/** Best result of one user on one track: earliest createdAt wins ties, like ordering by timeMs */
+const bestOwnResult = (results: TDemoResult[]): TDemoResult => {
+  return results.reduce((best, result) => (result.timeMs < best.timeMs ? result : best));
+};
+
+const firstOwnResult = (results: TDemoResult[]): TDemoResult => {
+  return results.reduce((first, result) => (result.createdAt < first.createdAt ? result : first));
 };
 
 const toTrackStat = (
@@ -161,8 +265,8 @@ const toTrackStat = (
   if (races.length === 0) {
     return null;
   }
-  const times = races.map((race) => race.timeMs);
-  const bestTimeMs = Math.min(...times);
+  const best = bestOwnResult(races);
+  const first = firstOwnResult(races);
   const bestByUser = new Map<string, number>();
   state.results
     .filter((result) => result.trackId === track.id)
@@ -174,18 +278,18 @@ const toTrackStat = (
     });
   const leaderTime = Math.min(...bestByUser.values());
   const fasterRivals = [...bestByUser.entries()].filter(
-    ([rivalId, timeMs]) => rivalId !== userId && timeMs < bestTimeMs,
+    ([rivalId, timeMs]) => rivalId !== userId && timeMs < best.timeMs,
   ).length;
   return {
     trackId: track.id,
     trackSlug: track.slug,
     trackName: track.name,
     races: races.length,
-    bestTimeMs,
-    totalTimeMs: times.reduce((sum, time) => sum + time, 0),
+    bestTimeMs: best.timeMs,
+    totalTimeMs: races.reduce((sum, race) => sum + race.timeMs, 0),
     rank: fasterRivals + 1,
-    gapToLeaderMs: bestTimeMs - leaderTime,
-    improvementMs: Math.max(...times) - bestTimeMs,
+    gapToLeaderMs: Math.max(0, best.timeMs - leaderTime),
+    improvementMs: Math.max(0, first.timeMs - best.timeMs),
   };
 };
 
@@ -194,22 +298,26 @@ const buildMe = (state: TDemoState, user: TDemoUser): TMeResponse => {
   const perTrack = TRACKS.map((track) => toTrackStat(state, user.id, track)).filter(
     (stat): stat is TUserTrackStat => stat !== null,
   );
-  const sorted = [...own].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return {
-    user: toPublicUser(user),
-    bestResults: perTrack.map((stat) => ({
+  const bestResults: TUserBestResult[] = perTrack.map((stat) => {
+    const best = bestOwnResult(own.filter((result) => result.trackId === stat.trackId));
+    return {
       trackId: stat.trackId,
       trackSlug: stat.trackSlug,
       trackName: stat.trackName,
       timeMs: stat.bestTimeMs,
-      createdAt: sorted[sorted.length - 1]?.createdAt ?? new Date().toISOString(),
-    })),
+      createdAt: best.createdAt,
+    };
+  });
+  const dates = own.map((result) => result.createdAt).sort();
+  return {
+    user: toPublicUser(user),
+    bestResults,
     stats: {
       totalRaces: own.length,
       tracksCompleted: perTrack.length,
       totalTimeMs: perTrack.reduce((sum, stat) => sum + stat.totalTimeMs, 0),
-      firstRaceAt: sorted[0]?.createdAt ?? null,
-      lastRaceAt: sorted[sorted.length - 1]?.createdAt ?? null,
+      firstRaceAt: dates[0] ?? null,
+      lastRaceAt: dates[dates.length - 1] ?? null,
       perTrack,
     },
   };
@@ -227,6 +335,7 @@ const buildLeaderboard = (state: TDemoState, trackSlug: string): TLeaderboardEnt
     });
   return [...bestByUser.values()]
     .sort((a, b) => a.timeMs - b.timeMs)
+    .slice(0, LEADERBOARD_LIMIT)
     .map((result, index) => ({
       rank: index + 1,
       userId: result.userId,
@@ -241,34 +350,50 @@ const authResponse = (user: TDemoUser): TAuthResponse => {
 };
 
 /** Handles one request against the in-browser demo store */
-const handle = (url: string, method: string, body: TDemoRequestBody): TDemoResponse => {
-  const state = readState();
+const handle = async (
+  url: string,
+  method: string,
+  body: TDemoRequestBody,
+): Promise<TDemoResponse> => {
+  const state = await readState();
   const [path, query] = url.split('?');
   const currentUser = state.users.find((user) => user.id === state.currentUserId) ?? null;
 
-  if (path === '/health') {
+  if (path === API_ROUTES.health) {
     return ok({ status: 'ok' });
   }
 
-  if (path === '/tracks') {
+  if (path === API_ROUTES.tracks) {
     return ok(TRACKS);
   }
 
-  if (path === '/leaderboard') {
+  if (path === LEADERBOARD_PATH) {
     const trackSlug = new URLSearchParams(query ?? '').get('trackSlug') ?? TRACK_SLUG_COASTAL_OVAL;
+    if (!TRACKS.some((track) => track.slug === trackSlug)) {
+      return fail(404, 'Трасса не найдена');
+    }
     return ok(buildLeaderboard(state, trackSlug));
   }
 
-  if (path === '/auth/register') {
+  if (path === API_ROUTES.register) {
     const payload = body as TRegisterRequest;
     const nickname = payload.nickname?.trim() ?? '';
+    const password = payload.password ?? '';
+    if (!NICKNAME_RE.test(nickname)) {
+      return fail(400, 'Ник: от 3 до 20 символов, латиница, цифры и знак подчеркивания');
+    }
+    if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+      return fail(400, 'Пароль не короче 4 символов');
+    }
     if (state.users.some((user) => user.nickname.toLowerCase() === nickname.toLowerCase())) {
       return fail(409, 'Этот никнейм уже занят');
     }
+    const salt = randomHex(8);
     const user: TDemoUser = {
-      id: makeId(),
+      id: randomHex(8),
       nickname,
-      password: payload.password ?? '',
+      passwordHash: await hashPassword(password, salt),
+      salt,
       createdAt: new Date().toISOString(),
     };
     state.users.push(user);
@@ -277,12 +402,12 @@ const handle = (url: string, method: string, body: TDemoRequestBody): TDemoRespo
     return ok(authResponse(user));
   }
 
-  if (path === '/auth/login') {
+  if (path === API_ROUTES.login) {
     const payload = body as TLoginRequest;
     const user = state.users.find(
       (item) => item.nickname.toLowerCase() === (payload.nickname ?? '').trim().toLowerCase(),
     );
-    if (!user || user.password !== payload.password) {
+    if (!user || !(await verifyPassword(user, payload.password ?? ''))) {
       return fail(401, 'Неверный никнейм или пароль');
     }
     state.currentUserId = user.id;
@@ -290,33 +415,33 @@ const handle = (url: string, method: string, body: TDemoRequestBody): TDemoRespo
     return ok(authResponse(user));
   }
 
-  if (path === '/auth/refresh') {
+  if (path === API_ROUTES.refresh) {
     if (!currentUser) {
       return fail(401, 'Сессия не найдена');
     }
     return ok({ tokens: { accessToken: `demo.${currentUser.id}` } });
   }
 
-  if (path === '/auth/logout') {
+  if (path === API_ROUTES.logout) {
     state.currentUserId = null;
     writeState(state);
     return { data: undefined };
   }
 
-  if (path === '/auth/me') {
+  if (path === API_ROUTES.me) {
     if (!currentUser) {
       return fail(401, 'Требуется вход');
     }
     return ok(buildMe(state, currentUser));
   }
 
-  if (path === '/race-results' && method === 'POST') {
+  if (path === API_ROUTES.raceResults && method === 'POST') {
     if (!currentUser) {
       return fail(401, 'Войдите, чтобы сохранить результат');
     }
     const payload = body as TCreateRaceResultRequest;
     const timeMs = Math.round(payload.timeMs);
-    if (timeMs < RACE_TIME_MIN_MS || timeMs > RACE_TIME_MAX_MS) {
+    if (!Number.isInteger(timeMs) || timeMs < RACE_TIME_MIN_MS || timeMs > RACE_TIME_MAX_MS) {
       return fail(400, 'Недопустимое время круга');
     }
     const track = TRACKS.find((item) => item.id === payload.trackId);
@@ -324,7 +449,7 @@ const handle = (url: string, method: string, body: TDemoRequestBody): TDemoRespo
       return fail(404, 'Трасса не найдена');
     }
     const result: TDemoResult = {
-      id: makeId(),
+      id: randomHex(8),
       userId: currentUser.id,
       trackId: track.id,
       trackSlug: track.slug,
@@ -352,7 +477,7 @@ export const demoBaseQuery: BaseQueryFn<
   FetchBaseQueryError
 > = async (args) => {
   const request: FetchArgs = typeof args === 'string' ? { url: args } : args;
-  await Promise.resolve();
+  await delay(DEMO_LATENCY_MS);
   return handle(
     request.url,
     (request.method ?? 'GET').toUpperCase(),

@@ -1,6 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { useSelector } from 'react-redux';
-import { racingApi } from '@/shared/api';
+import { API_ROUTES, racingApi } from '@/shared/api';
 
 /** GET /health response */
 type THealthResponse = { status: 'ok' };
@@ -54,7 +54,7 @@ const selectFailures = (state: TBackendRoot): number => state.backend.failures;
 export const backendStatusApi = racingApi.injectEndpoints({
   endpoints: (build) => ({
     getHealth: build.query<THealthResponse, void>({
-      query: () => '/health',
+      query: () => API_ROUTES.health,
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
         try {
           await queryFulfilled;

@@ -20,6 +20,17 @@ pnpm ready-steady-go
 
 `ready-steady-go` = сборка `@racing/shared` → `prisma migrate deploy && prisma db seed` → параллельный dev web+api.
 
+## Демо-сборка (GitHub Pages)
+
+Статический билд без бэкенда: `apps/web/src/shared/api/demo-base-query.ts` подменяет Nest API и держит «базу» в `localStorage` под ключом `racing-demo-state`. Включается флагом `VITE_DEMO=1` — его ставит `.github/workflows/deploy-pages.yml`, а CI собирает такую же сборку, чтобы переименование путей в эндпоинтах не прошло незамеченным.
+
+```bash
+VITE_DEMO=1 pnpm --filter @racing/web build
+pnpm --filter @racing/web preview
+```
+
+Демо-аккаунт — `demo` / `demo1234`. Пароли лежат хешем SHA-256 с солью, состояние сбрасывается при смене `DEMO_STATE_VERSION` в демо-модуле.
+
 ## Матрица команд
 
 | Команда                                 | Что делает                                                       |

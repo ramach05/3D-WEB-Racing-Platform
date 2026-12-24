@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { isDemoMode } from '@/shared/config';
 import { getRtkErrorMessage } from '@/shared/lib';
 import { Button, TextField } from '@/shared/ui';
 import { useLoginMutation } from './api';
@@ -82,6 +83,14 @@ export const LoginForm = () => {
           {t('auth.toRegister')}
         </Link>
       </p>
+      {isDemoMode ? (
+        <p className="mt-4 text-sm text-[var(--muted)]">
+          <span className="font-semibold text-[var(--sega-yellow)]">
+            {t('demo.loginHintTitle')}.{' '}
+          </span>
+          {t('demo.loginHint')}
+        </p>
+      ) : null}
     </>
   );
 };

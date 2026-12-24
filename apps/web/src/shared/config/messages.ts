@@ -2,6 +2,12 @@ export const ruMessages = {
   meta: {
     product: '3D WEB Racing Platform',
   },
+  demo: {
+    badge: 'демо',
+    loginHintTitle: 'Демо без сервера',
+    loginHint:
+      'Вход: demo / demo1234. Аккаунты и рекорды хранятся в этом браузере, лидерборд начинается с выдуманных гонщиков.',
+  },
   nav: {
     home: 'Главная',
     tracks: 'Трассы',
@@ -256,6 +262,12 @@ export const ruMessages = {
 export const enMessages = {
   meta: {
     product: '3D WEB Racing Platform',
+  },
+  demo: {
+    badge: 'demo',
+    loginHintTitle: 'Serverless demo',
+    loginHint:
+      'Log in with demo / demo1234. Accounts and results stay in this browser, and the leaderboard starts with fictional racers.',
   },
   nav: {
     home: 'Home',

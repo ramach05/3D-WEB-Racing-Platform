@@ -1,5 +1,11 @@
 export type { TAppLocale, TThemeMode } from './env.types';
-export { getApiBaseUrl, LOCALE_STORAGE_KEY, THEME_STORAGE_KEY, VEHICLE_STORAGE_KEY } from './env';
+export {
+  getApiBaseUrl,
+  isDemoMode,
+  LOCALE_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  VEHICLE_STORAGE_KEY,
+} from './env';
 export { enMessages, ruMessages } from './messages';
 export type {
   TBillboardAdColors,

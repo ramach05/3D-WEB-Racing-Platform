@@ -1,8 +1,9 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { TRefreshResponse } from '@racing/shared';
-import { getApiBaseUrl } from '@/shared/config';
+import { getApiBaseUrl, isDemoMode } from '@/shared/config';
 import { clearAuthSession, readAuthSession, writeAuthSession } from '@/shared/lib';
 import { demoBaseQuery } from './demo-base-query';
+import { API_ROUTES } from './routes';
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: getApiBaseUrl(),
@@ -54,7 +55,11 @@ const runRefresh = (
   api: Parameters<typeof rawBaseQuery>[1],
   extraOptions: Parameters<typeof rawBaseQuery>[2],
 ) =>
-  rawBaseQuery({ url: '/auth/refresh', method: 'POST', headers: CSRF_HEADERS }, api, extraOptions);
+  rawBaseQuery(
+    { url: API_ROUTES.refresh, method: 'POST', headers: CSRF_HEADERS },
+    api,
+    extraOptions,
+  );
 
 /** Result of a single refresh request (same shape as baseQuery's) */
 type TRefreshResult = Awaited<ReturnType<typeof runRefresh>>;
@@ -92,10 +97,10 @@ const refreshOnce = (
 const baseQueryWithReauth: typeof rawBaseQuery = async (args, api, extraOptions) => {
   const url = typeof args === 'string' ? args : args.url;
   const isAuthCall =
-    url.includes('/auth/login') || url.includes('/auth/register') || url.includes('/auth/logout');
+    url === API_ROUTES.login || url === API_ROUTES.register || url === API_ROUTES.logout;
 
   // Any refresh (mutation or the reauth below) goes through single-flight
-  if (url.includes('/auth/refresh')) {
+  if (url === API_ROUTES.refresh) {
     return refreshOnce(api, extraOptions);
   }
 
@@ -119,9 +124,6 @@ const baseQueryWithReauth: typeof rawBaseQuery = async (args, api, extraOptions)
   api.dispatch({ type: 'auth/logout' });
   return result;
 };
-
-/** Static GitHub Pages build: no backend, the store answers from localStorage */
-const isDemoMode = import.meta.env.VITE_DEMO === '1';
 
 /** Base RTK Query API: slice tags are attached via injectEndpoints */
 export const racingApi = createApi({

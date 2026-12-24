@@ -1,5 +1,5 @@
 import type { TCreateRaceResultRequest, TRaceResultPublic } from '@racing/shared';
-import { racingApi } from '@/shared/api';
+import { API_ROUTES, racingApi } from '@/shared/api';
 
 /** Mutation argument: trackSlug is only needed to invalidate the leaderboard cache */
 type TCreateRaceResultArg = TCreateRaceResultRequest & {
@@ -11,7 +11,7 @@ export const raceResultApi = racingApi.injectEndpoints({
   endpoints: (build) => ({
     createRaceResult: build.mutation<TRaceResultPublic, TCreateRaceResultArg>({
       query: ({ trackId, timeMs }) => ({
-        url: '/race-results',
+        url: API_ROUTES.raceResults,
         method: 'POST',
         // API expects an integer (@IsInt); performance.now() returns a float
         body: { trackId, timeMs: Math.round(timeMs) } satisfies TCreateRaceResultRequest,
